@@ -1,92 +1,73 @@
-import { useRef, useEffect } from "react"
+import { useRef, useEffect, useState } from "react";
 import { gsap } from "gsap";
 
 const CustomCursor = () => {
-    //Refs for cursor Elements
-    const cursorRef = useRef(null);
-    const cursorBorderRef = useRef(null);
+  const cursorDotRef = useRef(null);
+  const cursorRingRef = useRef(null);
+  const [isVisible, setIsVisible] = useState(false);
 
-    // hide cursor on mobile
-    const isMobile = typeof window !== "undefined" &&
-    window.matchMedia("(max-width: 768px)").matches
+  useEffect(() => {
+    // Only enable custom cursor on non-touch devices with fine pointers
+    const mediaQuery = window.matchMedia("(pointer: fine)");
+    if (!mediaQuery.matches) return;
 
-    if (isMobile) {
-        return null
-    }
+    setIsVisible(true);
+    const dot = cursorDotRef.current;
+    const ring = cursorRingRef.current;
+    if (!dot || !ring) return;
 
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useEffect(() => {
-        // Get cursor elements
-        const cursor = cursorRef.current
-        const cursorBorder = cursorBorderRef.current
+    gsap.set([dot, ring], { xPercent: -50, yPercent: -50 });
 
-        //initial position off-screen
-        gsap.set([cursor, cursorBorder], {
-            xPercent: -50,
-            yPercent: -50,
-        })
+    const xDot = gsap.quickTo(dot, "x", { duration: 0.1, ease: "power2.out" });
+    const yDot = gsap.quickTo(dot, "y", { duration: 0.1, ease: "power2.out" });
 
-        //Variable for cursor position with different speeds
-        const xTo = gsap.quickTo(cursor, "x", {
-            duration: 0.2, ease: "power3.out"
-        })
+    const xRing = gsap.quickTo(ring, "x", { duration: 0.25, ease: "power3.out" });
+    const yRing = gsap.quickTo(ring, "y", { duration: 0.25, ease: "power3.out" });
 
-        const yTo = gsap.quickTo(cursor, "y", {
-            duration: 0.2, ease: "power3.out"
-        })
+    const handleMouseMove = (e) => {
+      xDot(e.clientX);
+      yDot(e.clientY);
+      xRing(e.clientX);
+      yRing(e.clientY);
+    };
 
-        const xToBorder = gsap.quickTo(cursorBorder, "x", {
-            duration: 0.5, ease: "power.out"
-        })
+    const handleMouseDown = () => {
+      gsap.to(ring, { scale: 1.6, borderColor: "#a855f7", duration: 0.2 });
+      gsap.to(dot, { scale: 0.5, backgroundColor: "#c084fc", duration: 0.2 });
+    };
 
-        const yToBorder = gsap.quickTo(cursorBorder, "y", {
-            duration: 0.5, ease: "power3.out"
-        })
+    const handleMouseUp = () => {
+      gsap.to(ring, { scale: 1, borderColor: "rgba(168, 85, 247, 0.4)", duration: 0.2 });
+      gsap.to(dot, { scale: 1, backgroundColor: "#ffffff", duration: 0.2 });
+    };
 
-        // mouse move handler
-        const handleMouseMove = (e) => {
-            xTo(e.clientX)
-            yTo(e.clientY)
-            xToBorder(e.clientX)
-            yToBorder(e.clientY)
-        }
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("mouseup", handleMouseUp);
 
-        // add mouse move listener
-        window.addEventListener("mousemove", handleMouseMove)
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mousedown", handleMouseDown);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, []);
 
-        // add click animation
-        document.addEventListener("mousedown", () => {
-            gsap.to([cursor, cursorBorder], {
-                scale: 0.6,
-                duration: 0.2,
-            })
-        })
-
-        document.addEventListener("mouseup", () => {
-            gsap.to([cursor, cursorBorder], {
-                scale: 1,
-                duration:0.2,
-            })
-        })
-    }, [])
-
+  if (!isVisible) return null;
 
   return (
     <>
-    {/* Main cursor dot */}
-    <div 
-         ref={cursorRef}
-         className="fixed top-0 left-0 w-[20px] h-[20px] bg-white rounded-full
-         pointer-events-none z-[999] mix-blend-difference"
-    />
-     <div 
-         ref={cursorBorderRef}
-         className="fixed top-0 left-0 w-[40px] h-[40px] border rounded-full
-         border-white pointer-events-none z-[999] mix-blend-difference opacity-50" />
-
-    
+      {/* Precision inner dot */}
+      <div
+        ref={cursorDotRef}
+        className="fixed top-0 left-0 w-2 h-2 rounded-full bg-white pointer-events-none z-[9999] mix-blend-difference"
+      />
+      {/* Outer tracking ring */}
+      <div
+        ref={cursorRingRef}
+        className="fixed top-0 left-0 w-9 h-9 rounded-full border border-purple-500/40 pointer-events-none z-[9998] transition-opacity duration-300"
+      />
     </>
-  )
-}
+  );
+};
 
-export default CustomCursor
+export default CustomCursor;
